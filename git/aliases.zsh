@@ -17,12 +17,42 @@ _git_cow () {
   cd "$dir"
 }
 
+# git wtd <branch>: remove the worktree that has <branch> checked out, then delete the branch.
+# Shell function so it can step out of the worktree first if the shell is inside it.
+_git_wtd () {
+  if [ $# -ne 1 ]; then
+    echo "usage: git wtd <branch>" >&2
+    return 2
+  fi
+  local dir main
+  dir=$(command git worktree list --porcelain | awk -v b="refs/heads/$1" '
+    /^worktree / { p = $2 }
+    $0 == "branch " b { print p; exit }
+  ')
+  if [ -z "$dir" ]; then
+    echo "git wtd: no worktree for branch '$1'" >&2
+    return 1
+  fi
+  main=$(command git worktree list --porcelain | awk '/^worktree / { print $2; exit }')
+  if [ "$dir" = "$main" ]; then
+    echo "git wtd: '$1' is checked out in the main worktree" >&2
+    return 1
+  fi
+  case "$PWD/" in
+    "$dir"/*) cd "$main" || return ;;
+  esac
+  command git worktree remove "$dir" && command git branch -D "$1"
+}
+
 g () {
   if [ $# -eq 0 ]; then
     command git status -sb
   elif [ "$1" = "cow" ]; then
     shift
     _git_cow "$@"
+  elif [ "$1" = "wtd" ]; then
+    shift
+    _git_wtd "$@"
   else
     command git "$@"
   fi
@@ -33,6 +63,9 @@ git () {
   if [ "$1" = "cow" ]; then
     shift
     _git_cow "$@"
+  elif [ "$1" = "wtd" ]; then
+    shift
+    _git_wtd "$@"
   else
     command git "$@"
   fi
