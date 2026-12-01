@@ -1,8 +1,3 @@
-if [ -f $DOTFILES_DIR/secret/aliases.zsh ]
-then
-  source $DOTFILES_DIR/secret/aliases.zsh
-fi
-
 alias edit='open -e'
 alias clear='printf "\033[H\033[2J"'
 alias clearFull='printf "\033[H\033[2J\033[3J"' # erases scrollback
